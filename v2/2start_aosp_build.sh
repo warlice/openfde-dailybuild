@@ -4,7 +4,7 @@
 function usage() 
 {
 	echo "start.sh mode version aospver arch num"
-	echo "example: start.sh version  2.0.6  14|11 arm64only|x86|arm64 1|2"
+	echo "example: start.sh version  2.0.6  14|17 arm64only|x86|arm64 1|2"
 	echo "example: start.sh daily {date} {14} {arm64} {1}"
 }
 
@@ -19,7 +19,12 @@ if [ "$1" = "version" ];then
 		exit 1
 	fi
 	if [ -z "$3" ];then
-		echo "please input the asopver like 14"
+		echo "please input the aospver like 14|17"
+		usage
+		exit 1
+	fi
+	if [ "$3" != "14" ] && [ "$3" != "17" ];then
+		echo "aospver should be 14 or 17"
 		usage
 		exit 1
 	fi
