@@ -31,6 +31,9 @@ else
 	ARCH=$4
 	VERNum=$5
 	ImgPre=openfde-images
+	if [ "$basever" = "17" ];then
+		ImgPre=openfde17-images
+	fi
 	ImgSrc=$6
 fi
 

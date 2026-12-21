@@ -20,7 +20,7 @@ on:
         default: '14'
         options:
         - 14
-        - 11
+        - 17
         
       arch:
         description: 'cpu arch'

@@ -3,7 +3,7 @@
 
 #1=mode daily version
 #2=ver 2.0.4
-#3=aospver 14
+#3=aospver 14|17
 #4=arch arm64|arm64only|x86
 #5=num 1, 2...
 #6=image source zh|us
@@ -27,7 +27,11 @@ if [ "$1" = "version" ];then
 		exit 1
 	fi
 	if [ -z "$3" ];then
-		w_log "please input the asopver like 14"
+		w_log "please input the aospver like 14|17"
+		exit 1
+	fi
+	if [ "$3" != "14" ] && [ "$3" != "17" ];then
+		w_log "aospver should be 14 or 17"
 		exit 1
 	fi
 	if [ -z "$4" ];then

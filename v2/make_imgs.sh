@@ -168,6 +168,9 @@ tar -cvpf - /usr/share/waydroid-extra |xz -T0 > img.tgz
 dst_dir="daily-images"
 if [ "$1" != "daily" ];then
 	dst_dir="openfde-images"
+	if [ "$aospver" = "17" ];then
+		dst_dir="openfde17-images"
+	fi
 fi
 if [ "$arch" = "arm64" ];then
 	dstimg=img.tgz
