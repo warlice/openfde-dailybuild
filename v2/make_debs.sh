@@ -146,64 +146,29 @@ aliyun configure switch --profile default
 set -e
 OSSBUCKET=http://openfde.oss-cn-hangzhou-internal.aliyuncs.com/system_images
 
-imgFileList="ubuntu_24.04_installed.img ubuntu_22.04_installed.img deepin_beige.img"
-imgNameList="ubuntu:24.04_installed ubuntu:22.04_installed deepin:beige_work"
-newimgList="ubuntu:24_work_img ubuntu:22_work_img deepin:beige_work_img"
-containerList="ubuntu_24_work ubuntu_22_work deepin_beige_work"
-versionList="noble jammy beige"
+# 系统定义: 发行版:版本:代号:适用的openfde版本(14/17/1417)
+# 由发行版和版本生成镜像/容器名，tgz 表示需先解压
+systems="ubuntu:24:noble:1417 ubuntu:22:jammy:1417 deepin:beige:beige:14 ubuntu:26:resolute:17 kylin:v10sp1:kylin:1417 uos:v20:uos:1417"
 
-# transfer to arrays
-IMGFILES=($imgFileList)
-IMGS=($imgNameList)
-NEW_IMGS=($newimgList)
-CONTAINERS=($containerList)
-VERSIONS=($versionList)
-
-for i in "${!IMGS[@]}"; do
-	IMGFILE="${IMGFILES[$i]}"
-	IMG="${IMGS[$i]}"
-	NEW_IMG="${NEW_IMGS[$i]}"
-	CONTAINER="${CONTAINERS[$i]}"
-	VERSION="${VERSIONS[$i]}"
-	if [ "$ARCH" != "arm64" ];then
-		if [ "$VERSION" = "beige" ];then
-			log "only makes deb on ubuntus for non-arm64 archs"
-			exit 0
-		fi
+for s in $systems; do
+	IFS=: read -r d v c ofv <<< "$s"
+	[[ "$ofv" == *"$basever"* ]] || continue
+	n=${d}:${v}_work_img; t=${d}_${v}_work; z=-
+	case $d in
+		ubuntu) f=ubuntu_${v}.04_installed.img; i=ubuntu:${v}.04_installed ;;
+		deepin) f=deepin_${v}.img; i=deepin:${v}_work ;;
+		kylin) f=kylin_${v}.img; i=kylin:${v}; z=${f}.tgz ;;
+		uos) f=uos.img; i=uos:${v}_installed; z=uos_${v}.img.tgz ;;
+	esac
+	if [ "$ARCH" != arm64 ] && [ "$c" = beige ]; then
+		log "only makes deb on ubuntus for non-arm64 archs"; exit 0
 	fi
-	log "wget $IMGFILE" 
-	wget $OSSBUCKET/$IMGFILE 1>/dev/null 2>&1
-
-	log "load $IMGFILE"
-	docker load -i $IMGFILE 1>/dev/null 2>&1
-	rm -rf $IMGFILE
-
-	buildPublishClear $IMG "$NEW_IMG" "$CONTAINER" "$VERSION"
+	if [ "$z" != - ]; then
+		log "wget $z"; wget $OSSBUCKET/$z 1>/dev/null 2>&1; tar -xf $z; rm -rf $z
+	else
+		log "wget $f"; wget $OSSBUCKET/$f 1>/dev/null 2>&1
+	fi
+	log "load $f"; docker load -i $f 1>/dev/null 2>&1; rm -rf $f
+	buildPublishClear "$i" "$n" "$t" "$c"
 done
-
-#****************make deb for kylin************************#
-log "wget kylin v10 image" 
-IMGTGZ="kylin_v10sp1.img.tgz"
-wget $OSSBUCKET/$IMGTGZ 1>/dev/null 2>&1
-tar -xf $IMGTGZ
-rm -rf $IMGTGZ
-IMG="kylin_v10sp1.img"
-log "load kylin v10 image" 
-docker load -i $IMG
-rm -rf $IMG
-
-buildPublishClear "kylin:v10sp1"  "kylin:v10sp1_work_img" kylin_v10sp1_work kylin
-
-#****************make deb for uos************************#
-log "wget uos v20 image" 
-IMGTGZ="uos_v20.img.tgz"
-wget $OSSBUCKET/$IMGTGZ 1>/dev/null 2>&1
-tar -xf $IMGTGZ
-rm -rf $IMGTGZ
-IMG="uos.img"
-log "load uos v20 image" 
-docker load -i $IMG
-rm -rf $IMG
-
-buildPublishClear "uos:v20_installed"  "uos:v20_work_img" uos_v20_work uos
 
