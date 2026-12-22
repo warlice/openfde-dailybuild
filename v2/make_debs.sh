@@ -7,8 +7,12 @@ function log(){
 }
 
 touch /root/make_deb.log
-log "step 1: stop unattended-upgrades" 
-systemctl stop unattended-upgrades
+log "step 1: disable unattended-upgrades"
+systemctl stop unattended-upgrades apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
+systemctl disable unattended-upgrades apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
+systemctl mask unattended-upgrades 2>/dev/null || true
+pkill -f "/usr/bin/unattended-upgrade" 2>/dev/null || true
+sleep 3
 set -e
 apt update
 log "step 2: install docker.io" 
@@ -126,7 +130,7 @@ if [ "$ImgSrc" = "us" ];then
 	osspath="oss://fde-ci/$ImgPre/$AN_IMG"
 else
 	profile="default"
-	Endpoint="oss-cn-hangzhou.aliyuncs.com"
+	Endpoint="oss-cn-hangzhou-internal.aliyuncs.com"
 	osspath="oss://openfde/$ImgPre/$AN_IMG"
 fi
 aliyun configure switch --profile $profile
@@ -147,7 +151,8 @@ if [ "$AN_IMG" = "img64only.tgz" ];then
 fi	
 aliyun configure switch --profile default
 set -e
-OSSBUCKET=http://openfde.oss-cn-hangzhou-internal.aliyuncs.com/system_images
+OSSBUCKET=oss://openfde/system_images
+OSSEndpoint=oss-cn-hangzhou-internal.aliyuncs.com
 
 # 系统定义: 发行版:版本:代号:适用的openfde版本(14/17/1417)
 # 由发行版和版本生成镜像/容器名，tgz 表示需先解压
@@ -166,10 +171,12 @@ for s in $systems; do
 	if [ "$ARCH" != arm64 ] && [ "$c" = beige ]; then
 		log "only makes deb on ubuntus for non-arm64 archs"; exit 0
 	fi
+	src=$f
+	if [ "$z" != - ]; then src=$z; fi
+	log "ossutil cp $OSSBUCKET/$src"
+	aliyun ossutil cp -e $OSSEndpoint $OSSBUCKET/$src . 1>/dev/null 2>&1
 	if [ "$z" != - ]; then
-		log "wget $z"; wget $OSSBUCKET/$z 1>/dev/null 2>&1; tar -xf $z; rm -rf $z
-	else
-		log "wget $f"; wget $OSSBUCKET/$f 1>/dev/null 2>&1
+		tar -xf $z; rm -rf $z
 	fi
 	log "load $f"; docker load -i $f 1>/dev/null 2>&1; rm -rf $f
 	buildPublishClear "$i" "$n" "$t" "$c"

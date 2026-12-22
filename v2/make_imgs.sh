@@ -36,8 +36,12 @@ function call_next_start_deb_make() {
 	done
 }
 
-log "step 1: stop_unattended-upgrades" 
-systemctl stop unattended-upgrades
+log "step 1: disable unattended-upgrades"
+systemctl stop unattended-upgrades apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
+systemctl disable unattended-upgrades apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
+systemctl mask unattended-upgrades 2>/dev/null || true
+pkill -f "/usr/bin/unattended-upgrade" 2>/dev/null || true
+sleep 3
 set -e
 
 if [ ! -e "/root/aosp" ];then
