@@ -91,10 +91,11 @@ function buildPublishClear() {
 	log "update Dockerfile" 
 	sed -i "1i\FROM  $origImg" works/Dockerfile
 	log "update run in docker make deb" 
-	sed -i "/aospver/s/version/$ver/" works/$dockerScript
-	sed -i "/aospver/s/aospver/$basever/" works/$dockerScript
-	sed -i "s/verNum/$VERNum/" works/$dockerScript
-	sed -i "s/arch/$ARCH/" works/$dockerScript
+	sed -i "/mkdeb/s/version/$ver/" works/$dockerScript
+	sed -i "/mkdeb/s/aospver/$basever/" works/$dockerScript
+	sed -i "/mkdeb/s/verNum/$VERNum/" works/$dockerScript
+	sed -i "/mkdeb/s/arch/$ARCH/" works/$dockerScript
+	sed -i "s/ver=aospver/ver=$basever/" works/$dockerScript
 	sed -i "s/tags/$ver/" works/$dockerScript
 	cp -a /root/img.tgz works/
 	cd works
